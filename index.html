@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pet Shop Amigo Fiel</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        font-family: 'Poppins', sans-serif;
+        background: #f5f7fa;
+        color: #333;
+    }
+    header {
+        background: linear-gradient(135deg, #FF6B35, #F7931E);
+        color: white;
+        padding: 20px;
+        text-align: center;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    header h1 { font-size: 32px; margin-bottom: 5px; }
+    header p { opacity: 0.9; }
+    
+    .container {
+        max-width: 1200px;
+        margin: 30px auto;
+        padding: 0 20px;
+        display: grid;
+        grid-template-columns: 2fr 1fr;
+        gap: 30px;
+    }
+    
+    .produtos {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 20px;
+    }
+    
+    .card {
+        background: white;
+        border-radius: 15px;
+        overflow: hidden;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        transition: transform 0.2s;
+    }
+    .card:hover { transform: translateY(-5px); }
+    
+    .card img {
+        width: 100%;
+        height: 200px;
+        object-fit: cover;
+    }
+    
+    .card-body { padding: 15px; }
+    .card h3 { font-size: 18px; margin-bottom: 8px; }
+    .card p { font-size: 14px; color: #666; margin-bottom: 10px; }
+    .preco {
+        font-size: 22px;
+        font-weight: 700;
+        color: #FF6B35;
+        margin-bottom: 12px;
+    }
+    .btn {
+        width: 100%;
+        padding: 12px;
+        background: #FF6B35;
+        color: white;
+        border: none;
+        border-radius: 8px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .btn:hover { background: #e55a2b; }
+    
+    .carrinho {
+        background: white;
+        border-radius: 15px;
+        padding: 20px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+        position: sticky;
+        top: 20px;
+        height: fit-content;
+    }
+    .carrinho h2 { margin-bottom: 15px; font-size: 22px; }
+    
+    .item-carrinho {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid #eee;
+    }
+    
+    .total {
+        font-size: 24px;
+        font-weight: 700;
+        margin: 15px 0;
+        text-align: right;
+        color: #FF6B35;
+    }
+    
+    input, select {
+        width: 100%;
+        padding: 12px;
+        margin-bottom: 12px;
+        border: 2px solid #ddd;
+        border-radius: 8px;
+        font-family: 'Poppins', sans-serif;
+    }
+    
+    .pix-box {
+        display: none;
+        text-align: center;
+        padding: 20px;
+        background: #f0f9ff;
+        border-radius: 12px;
+        margin-top: 15px;
+    }
+    .pix-copia {
+        background: #e0f2fe;
+        padding: 10px;
+        border-radius: 8px;
+        word-break: break-all;
+        font-size: 12px;
+        margin-bottom: 10px;
+    }
+    
+    @media (max-width: 900px) {
+        .container { grid-template-columns: 1fr; }
+        .carrinho { position: static; }
+    }
+</style>
+</head>
+<body>
+<header>
+    <h1>🐾 Amigo Fiel Pet Shop</h1>
+    <p>Tudo pro seu pet com amor e preço justo</p>
+</header>
+
+<div class="container">
+    <div>
+        <h2 style="margin-bottom: 20px;">Produtos em Destaque</h2>
+        <div class="produtos" id="listaProdutos"></div>
+    </div>
+    
+    <div class="carrinho">
+        <h2>🛒 Seu Carrinho</h2>
+        <div id="itensCarrinho">
+            <p style="color: #999; text-align: center;">Carrinho vazio</p>
+        </div>
+        <div class="total" id="total">Total: R$ 0,00</div>
+        
+        <input type="text" id="nome" placeholder="Seu nome completo">
+        <input type="tel" id="telefone" placeholder="WhatsApp com DDD">
+        
+        <select id="pagamento">
+            <option value="">Escolha a forma de pagamento</option>
+            <option value="pix">Pix</option>
+            <option value="balcao">Pagar no Balcão</option>
+        </select>
+        
+        <button class="btn" onclick="finalizarPedido()">Finalizar Pedido</button>
+        
+        <div class="pix-box" id="pixBox">
+            <p><strong>Escaneie o QR Code ou copie o código Pix</strong></p>
+            <div id="qrcode"></div>
+            <div class="pix-copia" id="pixCopia"></div>
+            <p style="font-size: 13px; color: #666;">
+                Após pagar, envie o comprovante no WhatsApp
+            </p>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<script>
+// ====== EDITE AQUI SEUS PRODUTOS ======
+const produtos = [
+    {
+        id: 1,
+        nome: "Ração Golden Premium 15kg",
+        desc: "Cães adultos, sabor frango e carne",
+        preco: 189.90,
+        img: "https://images.unsplash.com/photo-1605568427561-40dd23c2acea?w=400"
+    },
+    {
+        id: 2,
+        nome: "Areia Sanitária 4kg",
+        desc: "Areia para gatos, controle de odor",
+        preco: 24.90,
+        img: "https://images.unsplash.com/photo-1545249390-6bdfa286032f?w=400"
+    },
+    {
+        id: 3,
+        nome: "Brinquedo Osso Borracha",
+        desc: "Resistente, para cães de todos os portes",
+        preco: 19.90,
+        img: "https://images.unsplash.com/photo-1601758228041-f3b2795255f1?w=400"
+    },
+    {
+        id: 4,
+        nome: "Shampoo Neutro 500ml",
+        desc: "Hipoalergênico, pH balanceado",
+        preco: 32.50,
+        img: "https://images.unsplash.com/photo-1583337130417-3346a1be7dee?w=400"
+    }
+];
+// ======================================
+
+// CONFIGURAÇÕES - EDITE AQUI
+const CHAVE_PIX = "11999999"; // CPF, CNPJ, email ou telefone
+const NOME_LOJA = "Amigo Fiel Pet Shop";
+const CIDADE_LOJA = "SALVADOR";
+const WHATSAPP_LOJA = "5571999999"; // 55 + DDD + número
+
+let carrinho = [];
+
+function renderizarProdutos() {
+    const container = document.getElementById('listaProdutos');
+    container.innerHTML = produtos.map(p => `
+        <div class="card">
+            <img src="${p.img}" alt="${p.nome}">
+            <div class="card-body">
+                <h3>${p.nome}</h3>
+                <p>${p.desc}</p>
+                <div class="preco">R$ ${p.preco.toFixed(2).replace('.', ',')}</div>
+                <button class="btn" onclick="adicionarCarrinho(${p.id})">Adicionar</button>
+            </div>
+        </div>
+    `).join('');
+}
+
+function adicionarCarrinho(id) {
+    const produto = produtos.find(p => p.id === id);
+    const item = carrinho.find(i => i.id === id);
+    
+    if(item) {
+        item.qtd++;
+    } else {
+        carrinho.push({...produto, qtd: 1});
+    }
+    atualizarCarrinho();
+}
+
+function removerCarrinho(id) {
+    carrinho = carrinho.filter(i => i.id !== id);
+    atualizarCarrinho();
+}
+
+function atualizarCarrinho() {
+    const container = document.getElementById('itensCarrinho');
+    const totalEl = document.getElementById('total');
+    
+    if(carrinho.length === 0) {
+        container.innerHTML = '<p style="color: #999; text-align: center;">Carrinho vazio</p>';
+        totalEl.textContent = 'Total: R$ 0,00';
+        return;
+    }
+    
+    container.innerHTML = carrinho.map(i => `
+        <div class="item-carrinho">
+            <span>${i.nome} x${i.qtd}</span>
+            <span>R$ ${(i.preco * i.qtd).toFixed(2).replace('.', ',')}
+                <button onclick="removerCarrinho(${i.id})" style="margin-left:10px; color:red; border:none; background:none; cursor:pointer;">✕</button>
+            </span>
+        </div>
+    `).join('');
+    
+    const total = carrinho.reduce((s, i) => s + i.preco * i.qtd, 0);
+    totalEl.textContent = `Total: R$ ${total.toFixed(2).replace('.', ',')}`;
+}
+
+function gerarPix(total) {
+    // ATENÇÃO: Esse payload é só exemplo. Para Pix real use Mercado Pago, Asaas ou sua conta bancária
+    const valor = total.toFixed(2);
+    const pixPayload = `00020126580014BR.GOV.BCB.PIX0136${CHAVE_PIX}520400005303986540${valor}5802BR5913${NOME_LOJA}6009${CIDADE_LOJA}62070503***6304`;
+    
+    document.getElementById('pixBox').style.display = 'block';
+    document.getElementById('pixCopia').textContent = pixPayload;
+    
+    document.getElementById('qrcode').innerHTML = '';
+    new QRCode(document.getElementById('qrcode'), {
+        text: pixPayload,
+        width: 200,
+        height: 200
+    });
+}
+
+function finalizarPedido() {
+    const nome = document.getElementById('nome').value;
+    const telefone = document.getElementById('telefone').value;
+    const pagamento = document.getElementById('pagamento').value;
+    
+    if(!nome || !telefone || !pagamento) {
+        alert('Preencha nome, telefone e forma de pagamento!');
+        return;
+    }
+    if(carrinho.length === 0) {
+        alert('Adicione produtos ao carrinho!');
+        return;
+    }
+    
+    const total = carrinho.reduce((s, i) => s + i.preco * i.qtd, 0);
+    const listaItens = carrinho.map(i => `- ${i.nome} x${i.qtd} - R$ ${(i.preco * i.qtd).toFixed(2)}`).join('\n');
+    
+    const mensagem = `*Novo Pedido - Amigo Fiel Pet Shop*%0A%0A` +
+                     `*Cliente:* ${nome}%0A` +
+                     `*Telefone:* ${telefone}%0A%0A` +
+                     `*Itens:*%0A${listaItens}%0A%0A` +
+                     `*Total:* R$ ${total.toFixed(2)}%0A` +
+                     `*Pagamento:* ${pagamento === 'pix' ? 'Pix' : 'Pagar no Balcão'}%0A%0A` +
+                     `*Retirada:* Balcão da loja`;
+    
+    if(pagamento === 'pix') {
+        gerarPix(total);
+        alert('QR Code Pix gerado! Pague e envie o comprovante no WhatsApp.');
+    }
+    
+    setTimeout(() => {
+        window.open(`https://wa.me/${WHATSAPP_LOJA}?text=${mensagem}`, '_blank');
+    }, 500);
+}
+
+renderizarProdutos();
+</script>
+</body>
+</html>
